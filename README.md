@@ -11,7 +11,10 @@ Open `index.html` in a browser: the whole app is in that file. Served over HTTPS
 it also works offline and can be installed.
 
 **Table** shows the first 800 decimals in hand-chosen groups, a hundred per block.
-**Draw** shows the path of any number; `#draw/283-185` links to one.
+**Draw** shows the path of any number; `#draw/283-185` links to one. Words in
+quotes describe the group before them, as in `283 "hook" 185 "zigzag"`; the
+first hundred digits of τ come described. The address keeps all of a draft, its
+name included, so a bookmark keeps it too.
 **Practice** asks for the digits, by tapping the keypad or typing.
 
 To add a number, write it in Draw and save it under a name. To regroup τ or go

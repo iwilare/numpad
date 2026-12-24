@@ -1,11 +1,30 @@
-import { type Group, parseGroups } from './digits.ts'
+import { type Entry, parseEntries } from './entry.ts'
 
 /** The first 800 decimals of τ = 6.283…, in hand-chosen groups. */
-export const TAU: readonly Group[] = [
-    `2831853071 7958647 6925 2867 6655900
-     5768 3943 3879 8750 21164
-     19498 891 8461 56328 1257
-     24179 972560 69650 684234 1359`,
+export const TAU: readonly Entry[] = [
+    `2831853071 "Mountain"
+     7958647 "Laces"
+     6925 "Lightning 69"
+     2867 "Dab"
+     6655900 "Four"
+
+     5768 "Lightning 57"
+     3943 "Triangle (3→9→4→3)"
+     3879 "Diagonal road, forward, back"
+     8750 "了 backwards, short then very long"
+     21164 "Double Z from the bottom, 211"
+
+     19498 "Focus on the 9 (148)"
+     891 "Short cliff: how to get from 8 to 1"
+     8461 "Long lightning"
+     56328 "Space six, starts from the centre"
+     1257 "Model spaceship, heading into space"
+
+     24179 "Hanged man"
+     972560 "Mountain crochet hook"
+     69650 "Rocket that rises, then falls further on"
+     684234 "Six (it does start from 6), gadgetron"
+     1359 "Stairway to the sky: straight, bump and end"`,
 
     `64296 17302 65646 13294 1876
      8921 91011 64463 45071 88162
@@ -41,4 +60,4 @@ export const TAU: readonly Group[] = [
      19627 25954 95426 19921 0374
      144226 9999999674 59560 99902119 4634
      65632 19263 719`,
-].flatMap(parseGroups)
+].flatMap(parseEntries)

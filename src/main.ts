@@ -1,5 +1,5 @@
-import { type Message, type Model, drawHash, init, update } from './app.ts'
-import { parseDigit, parseGroups } from './digits.ts'
+import { type Message, type Model, draftHash, init, update } from './app.ts'
+import { parseDigit } from './digits.ts'
 import { isKeypadName } from './keypad.ts'
 import { type Saved, decodeLibrary, encodeLibrary, makeSequence } from './sequence.ts'
 import { view } from './view.ts'
@@ -51,6 +51,26 @@ const setValue = (field: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElem
     if (field.value !== value) field.value = value
 }
 
+/** Runs `action` once things have been quiet for `delay` milliseconds. */
+const debounce = (action: () => void, delay: number): (() => void) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    return () => {
+        clearTimeout(timer)
+        timer = setTimeout(action, delay)
+    }
+}
+
+/** Safari throws when the address changes too often, hence the wait. */
+const keepDraftInAddress = debounce(() => {
+    const hash = draftHash(model.draft)
+    if (model.view !== 'draw' || location.hash === hash) return
+    try {
+        history.replaceState(null, '', hash)
+    } catch (error) {
+        console.warn(error)
+    }
+}, 300)
+
 const render = (model: Model, before?: Model): void => {
     document.body.dataset['view'] = model.view
     document.querySelectorAll('nav a').forEach(link =>
@@ -71,9 +91,10 @@ const render = (model: Model, before?: Model): void => {
     save.disabled = draft === undefined
     save.textContent = model.library.some(({ name }) => name === draft?.name) ? 'Replace' : 'Save'
     remove.hidden = model.current.kind === 'tau'
+    keepDraftInAddress()
 }
 
-// The one mutable variable.
+// The one mutable variable, besides the timer above.
 let model = init(
     load(KEYPAD_KEY, saved => isKeypadName(saved) ? saved : 'calculator', 'calculator'),
     load(LIBRARY_KEY, decodeLibrary, []),
@@ -96,7 +117,6 @@ addEventListener('hashchange', () => {
 const draft = (): void => dispatch({ kind: 'draft', draft: { name: name.value, text: number.value } })
 number.addEventListener('input', draft)
 name.addEventListener('input', draft)
-number.addEventListener('change', () => history.replaceState(null, '', drawHash(parseGroups(number.value))))
 find('#draft', HTMLFormElement).addEventListener('submit', event => {
     event.preventDefault()
     dispatch({ kind: 'save' })

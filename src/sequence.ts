@@ -1,21 +1,22 @@
-import { type Group, type NonEmpty, isNonEmpty, parseGroups } from './digits.ts'
+import { type Group, type NonEmpty, isNonEmpty } from './digits.ts'
+import { type Entry, parseEntries, showEntry } from './entry.ts'
 import { TAU } from './tau.ts'
 
 /** A number to remember. Only `makeSequence` builds the saved ones. */
 export type Sequence =
-    | Readonly<{ kind: 'tau'; name: 'τ'; groups: readonly Group[] }>
+    | Readonly<{ kind: 'tau'; name: 'τ'; entries: readonly Entry[] }>
     | Saved
 
-export type Saved = Readonly<{ kind: 'saved'; name: string; groups: NonEmpty<Group> }>
+export type Saved = Readonly<{ kind: 'saved'; name: string; entries: NonEmpty<Entry> }>
 
-export const TAU_SEQUENCE: Sequence = { kind: 'tau', name: 'τ', groups: TAU }
+export const TAU_SEQUENCE: Sequence = { kind: 'tau', name: 'τ', entries: TAU }
 
 /** Needs a name, which τ already has, and at least one digit. */
 export const makeSequence = (name: string, text: string): Saved | undefined => {
-    const groups = parseGroups(text)
+    const entries = parseEntries(text)
     const trimmed = name.trim()
-    return trimmed !== '' && trimmed !== TAU_SEQUENCE.name && isNonEmpty(groups)
-        ? { kind: 'saved', name: trimmed, groups }
+    return trimmed !== '' && trimmed !== TAU_SEQUENCE.name && isNonEmpty(entries)
+        ? { kind: 'saved', name: trimmed, entries }
         : undefined
 }
 
@@ -28,10 +29,14 @@ export const chunk = <T>(xs: readonly T[], size: number): readonly (readonly T[]
 
 export const showGroup = (group: Group): string => group.join('')
 
-/** Text that parses back to the same groups, laid out like the table. */
-export const showGroups = (groups: readonly Group[]): string =>
-    chunk(groups, BLOCK)
-        .map(block => chunk(block, ROW).map(row => row.map(showGroup).join(' ')).join('\n'))
+/** A description ends its line, so that the next group does not read as part of it. */
+const showRow = (row: readonly Entry[]): string =>
+    row.map((entry, i) => showEntry(entry) + (i === row.length - 1 ? '' : entry.description ? '\n' : ' ')).join('')
+
+/** Text that parses back to the same entries, laid out like the table. */
+export const showEntries = (entries: readonly Entry[]): string =>
+    chunk(entries, BLOCK)
+        .map(block => chunk(block, ROW).map(showRow).join('\n'))
         .join('\n\n')
 
 /** Replaces the sequence of the same name, or adds a new one at the end. */
@@ -44,7 +49,7 @@ export const remove = (library: readonly Saved[], name: string): readonly Saved[
     library.filter(other => other.name !== name)
 
 export const encodeLibrary = (library: readonly Saved[]): string =>
-    JSON.stringify(library.map(({ name, groups }) => ({ name, digits: showGroups(groups) })))
+    JSON.stringify(library.map(({ name, entries }) => ({ name, digits: showEntries(entries) })))
 
 /** Skips whatever is not a valid sequence. Throws only on malformed JSON. */
 export const decodeLibrary = (json: string): readonly Saved[] => {

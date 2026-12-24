@@ -1,9 +1,10 @@
-import { type Digit, type Group, parseGroups } from './digits.ts'
+import type { Digit } from './digits.ts'
+import { type Entry, groupsOf, parseEntries, showEntry } from './entry.ts'
 import type { KeypadName } from './keypad.ts'
 import { type Practice, peek, press, start } from './practice.ts'
 import {
     BLOCK, type Saved, type Sequence, TAU_SEQUENCE,
-    makeSequence, remove, showGroup, showGroups, store,
+    makeSequence, remove, showEntries, store,
 } from './sequence.ts'
 
 export type View = 'table' | 'draw' | 'practice'
@@ -39,7 +40,7 @@ export const init = (keypad: KeypadName, library: readonly Saved[], hash: string
     update(
         {
             view: 'table', keypad, library, draft: { name: '', text: '6.283185' },
-            current: TAU_SEQUENCE, from: 0, practice: start(TAU_SEQUENCE.groups),
+            current: TAU_SEQUENCE, from: 0, practice: start(groupsOf(TAU_SEQUENCE.entries)),
         },
         { kind: 'navigate', hash },
     )
@@ -63,22 +64,45 @@ export const update = (model: Model, message: Message): Model => {
 }
 
 const begin = (model: Model, from: number): Model =>
-    ({ ...model, from, practice: start(model.current.groups.slice(from * BLOCK)) })
+    ({ ...model, from, practice: start(groupsOf(model.current.entries.slice(from * BLOCK))) })
 
 const choose = (model: Model, current: Sequence): Model => begin({ ...model, current }, 0)
 
 /** τ itself stays as it is, so editing it starts a copy. */
-const draftOf = ({ kind, name, groups }: Sequence): Draft =>
-    ({ name: kind === 'tau' ? 'My τ' : name, text: showGroups(groups) })
+const draftOf = ({ kind, name, entries }: Sequence): Draft =>
+    ({ name: kind === 'tau' ? 'My τ' : name, text: showEntries(entries) })
 
-/** `#draw/283-185` opens the Draw view on those groups. */
-export const drawHash = (groups: readonly Group[]): string =>
-    ['#draw', ...groups.length > 0 ? [groups.map(showGroup).join('-')] : []].join('/')
+/** Readable in the address bar: spaces become `+`, which is escaped where it is meant. */
+const encode = (text: string): string => encodeURIComponent(text).replace(/%20/g, '+')
 
-/** A linked number is a new draft without a name, so saving it replaces nothing. */
+const decode = (text: string): string => {
+    const spaced = text.replace(/\+/g, ' ')
+    try {
+        return decodeURIComponent(spaced)
+    } catch {
+        return spaced
+    }
+}
+
+/**
+ * `#draw/283-185` opens the Draw view on those groups, `#draw/283"Hook"-185/Mine`
+ * also describes the first and names the whole. The address holds all of a draft,
+ * so that it can be kept as a bookmark.
+ */
+export const drawHash = (entries: readonly Entry[], name = ''): string => {
+    const text = entries.map(entry => showEntry(entry, '')).join('-')
+    const trimmed = name.trim()
+    return ['#draw', ...text !== '' || trimmed !== '' ? [encode(text)] : [], ...trimmed !== '' ? [encode(trimmed)] : []].join('/')
+}
+
+export const draftHash = ({ name, text }: Draft): string => drawHash(parseEntries(text), name)
+
+/** Without a number in it, the address keeps the draft that is there. */
 const parseHash = (hash: string): Partial<Model> => {
-    const [view, text] = hash.replace(/^#/, '').split('/')
+    const [view, text, name] = hash.replace(/^#/, '').split('/')
     if (view === 'practice') return { view }
     if (view !== 'draw') return { view: 'table' }
-    return text ? { view, draft: { name: '', text: showGroups(parseGroups(text)) } } : { view }
+    return text === undefined
+        ? { view }
+        : { view, draft: { name: decode(name ?? ''), text: showEntries(parseEntries(decode(text))) } }
 }

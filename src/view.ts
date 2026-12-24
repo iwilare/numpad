@@ -1,6 +1,7 @@
 import { type Model, drawHash } from './app.ts'
-import { DIGITS, type Digit, type Group, isNonEmpty, parseGroups } from './digits.ts'
+import { DIGITS, type Digit, type Group, isNonEmpty } from './digits.ts'
 import { type Svg, cross, dots, figure, ghost, numerals, trace } from './draw.ts'
+import { type Entry, parseEntries, showDigits } from './entry.ts'
 import { KEYPADS, type Keypad } from './keypad.ts'
 import { toPath } from './path.ts'
 import { type Practice, recalled } from './practice.ts'
@@ -16,7 +17,7 @@ export const view = (model: Model): Fragments => {
     const { current, practice } = model
     switch (model.view) {
         case 'table': return { sequence, table: blocksOf(current).map(block(keypad)).join('') }
-        case 'draw': return { sequence, drawing: drawing(keypad, parseGroups(model.draft.text)) }
+        case 'draw': return { sequence, drawing: drawing(keypad, parseEntries(model.draft.text)) }
         case 'practice': return {
             sequence,
             from: blocksOf(current).map(({ first }, index) => option(String(index), `from digit ${first}`)).join(''),
@@ -28,34 +29,38 @@ export const view = (model: Model): Fragments => {
     }
 }
 
-/** Names are typed by people; everything else here is made of digits. */
+/** Names and descriptions are typed by people; everything else here is made of digits. */
 const escape = (text: string): string => text.replace(/[&<>"]/g, char => `&#${char.charCodeAt(0)};`)
 
 const option = (value: string, label: string): string =>
     `<option value="${escape(value)}">${escape(label)}</option>`
 
-/** The groups of one block and the positions of its first and last digits. */
-type Block = Readonly<{ groups: readonly Group[]; first: number; last: number }>
+/** The entries of one block and the positions of its first and last digits. */
+type Block = Readonly<{ entries: readonly Entry[]; first: number; last: number }>
 
-const blocksOf = ({ groups }: Sequence): readonly Block[] =>
-    chunk(groups, BLOCK).reduce<readonly Block[]>((blocks, groups) => {
+const blocksOf = ({ entries }: Sequence): readonly Block[] =>
+    chunk(entries, BLOCK).reduce<readonly Block[]>((blocks, entries) => {
         const before = blocks.at(-1)?.last ?? 0
-        return [...blocks, { groups, first: before + 1, last: before + groups.flat().length }]
+        return [...blocks, { entries, first: before + 1, last: before + entries.flatMap(({ group }) => group).length }]
     }, [])
 
 const drawGroup = (keypad: Keypad, group: Group): Svg =>
     figure(dots(keypad), trace(keypad, toPath(group), 'arrow'))
 
-const block = (keypad: Keypad) => ({ groups, first, last }: Block): string => {
-    const cells = groups.map(group =>
-        `<a href="${drawHash([group])}">${drawGroup(keypad, group)}<span>${showGroup(group)}</span></a>`)
+const caption = (entry: Entry): string =>
+    `<span>${showDigits(entry)}</span>` + (entry.description ? `<small>${escape(entry.description)}</small>` : '')
+
+const block = (keypad: Keypad) => ({ entries, first, last }: Block): string => {
+    const cells = entries.map(entry =>
+        `<a href="${drawHash([entry])}"${entry.description ? ` title="${escape(entry.description)}"` : ''}>`
+        + `${drawGroup(keypad, entry.group)}${caption(entry)}</a>`)
     return `<section><h2>${first}–${last}</h2><div class="block">${cells.join('')}</div></section>`
 }
 
-const drawing = (keypad: Keypad, groups: readonly Group[]): string =>
-    groups.length === 0
+const drawing = (keypad: Keypad, entries: readonly Entry[]): string =>
+    entries.length === 0
         ? '<p class="note">Type some digits.</p>'
-        : groups.map(group => `<figure>${drawGroup(keypad, group)}<figcaption>${showGroup(group)}</figcaption></figure>`).join('')
+        : entries.map(entry => `<figure>${drawGroup(keypad, entry.group)}<figcaption>${caption(entry)}</figcaption></figure>`).join('')
 
 const span = (name: string, content: string): string => `<span class="${name}">${content}</span>`
 

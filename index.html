@@ -125,6 +125,9 @@ svg { display: block; width: 100%; }
     overflow-wrap: anywhere;
 }
 .block a:hover { background: var(--paper); }
+.block a > *, figcaption > * { display: block; }
+.block small, figcaption small { margin-top: .15rem; color: var(--muted); font-size: .85em; letter-spacing: normal; overflow-wrap: break-word; }
+.block small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) {
     .block a:hover .line { stroke-dasharray: 1; animation: draw .9s ease-in-out; }
     @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -193,8 +196,8 @@ figure:only-child { flex: 0 1 20rem; }
   </div>
   <div id="draw-view">
     <form id="draft">
-      <textarea id="number" rows="2" inputmode="tel" autocomplete="off" spellcheck="false" aria-label="Digits to draw" aria-describedby="number-note"></textarea>
-      <p class="note" id="number-note">A space or dash starts a new path. Save a number to see its table and practise it.</p>
+      <textarea id="number" rows="2" autocomplete="off" spellcheck="false" aria-label="Digits to draw" aria-describedby="number-note"></textarea>
+      <p class="note" id="number-note">A space or dash starts a new path, and words in quotes describe the path before them. The address keeps what you write, so you can bookmark it. Save a number to see its table and practise it.</p>
       <div id="save-bar">
         <input id="name" type="text" maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name">
         <button id="save">Save</button>
@@ -227,6 +230,29 @@ figure:only-child { flex: 0 1 20rem; }
   var parseDigit = (char) => DIGITS.find((digit) => String(digit) === char);
   var parseGroups = (text2) => text2.replace(/[.,'’]/g, "").split(/[^0-9]+/).map((word) => [...word].flatMap((char) => parseDigit(char) ?? [])).flatMap((digits) => isNonEmpty(digits) ? [digits] : []);
 
+  // src/entry.ts
+  var describe = (text2) => {
+    const words = text2.trim().replace(/\s+/g, " ");
+    return words === "" ? void 0 : words;
+  };
+  var TOKENS = /"([^"]*)"?|“([^”]*)”?|[^"“]+/g;
+  var describeLast = (entries, text2) => {
+    const last2 = entries.at(-1);
+    const description = last2 && describe(`${last2.description ?? ""} ${text2}`);
+    return last2 && description ? [...entries.slice(0, -1), { group: last2.group, description }] : entries;
+  };
+  var parseEntries = (text2) => [...text2.matchAll(TOKENS)].reduce(
+    (entries, [plain, straight, curly]) => {
+      const quoted = straight ?? curly;
+      return quoted === void 0 ? [...entries, ...parseGroups(plain).map((group) => ({ group }))] : describeLast(entries, quoted);
+    },
+    []
+  );
+  var quote = (description) => description.includes('"') ? `\u201C${description}\u201D` : `"${description}"`;
+  var showDigits = ({ group }) => group.join("");
+  var showEntry = (entry, separator = " ") => [showDigits(entry), ...entry.description ? [quote(entry.description)] : []].join(separator);
+  var groupsOf = (entries) => entries.map(({ group }) => group);
+
   // src/practice.ts
   var advance = (past, groups, slips) => {
     const [rest, ...future] = groups;
@@ -245,10 +271,29 @@ figure:only-child { flex: 0 1 20rem; }
 
   // src/tau.ts
   var TAU = [
-    `2831853071 7958647 6925 2867 6655900
-     5768 3943 3879 8750 21164
-     19498 891 8461 56328 1257
-     24179 972560 69650 684234 1359`,
+    `2831853071 "Mountain"
+     7958647 "Laces"
+     6925 "Lightning 69"
+     2867 "Dab"
+     6655900 "Four"
+
+     5768 "Lightning 57"
+     3943 "Triangle (3\u21929\u21924\u21923)"
+     3879 "Diagonal road, forward, back"
+     8750 "\u4E86 backwards, short then very long"
+     21164 "Double Z from the bottom, 211"
+
+     19498 "Focus on the 9 (148)"
+     891 "Short cliff: how to get from 8 to 1"
+     8461 "Long lightning"
+     56328 "Space six, starts from the centre"
+     1257 "Model spaceship, heading into space"
+
+     24179 "Hanged man"
+     972560 "Mountain crochet hook"
+     69650 "Rocket that rises, then falls further on"
+     684234 "Six (it does start from 6), gadgetron"
+     1359 "Stairway to the sky: straight, bump and end"`,
     `64296 17302 65646 13294 1876
      8921 91011 64463 45071 88162
      569622 34900 5682 0540 38770
@@ -277,23 +322,24 @@ figure:only-child { flex: 0 1 20rem; }
      19627 25954 95426 19921 0374
      144226 9999999674 59560 99902119 4634
      65632 19263 719`
-  ].flatMap(parseGroups);
+  ].flatMap(parseEntries);
 
   // src/sequence.ts
-  var TAU_SEQUENCE = { kind: "tau", name: "\u03C4", groups: TAU };
+  var TAU_SEQUENCE = { kind: "tau", name: "\u03C4", entries: TAU };
   var makeSequence = (name2, text2) => {
-    const groups = parseGroups(text2);
+    const entries = parseEntries(text2);
     const trimmed = name2.trim();
-    return trimmed !== "" && trimmed !== TAU_SEQUENCE.name && isNonEmpty(groups) ? { kind: "saved", name: trimmed, groups } : void 0;
+    return trimmed !== "" && trimmed !== TAU_SEQUENCE.name && isNonEmpty(entries) ? { kind: "saved", name: trimmed, entries } : void 0;
   };
   var ROW = 5;
   var BLOCK = 4 * ROW;
   var chunk = (xs, size) => Array.from({ length: Math.ceil(xs.length / size) }, (_, i) => xs.slice(i * size, (i + 1) * size));
   var showGroup = (group) => group.join("");
-  var showGroups = (groups) => chunk(groups, BLOCK).map((block2) => chunk(block2, ROW).map((row) => row.map(showGroup).join(" ")).join("\n")).join("\n\n");
+  var showRow = (row) => row.map((entry, i) => showEntry(entry) + (i === row.length - 1 ? "" : entry.description ? "\n" : " ")).join("");
+  var showEntries = (entries) => chunk(entries, BLOCK).map((block2) => chunk(block2, ROW).map(showRow).join("\n")).join("\n\n");
   var store = (library, sequence2) => library.some(({ name: name2 }) => name2 === sequence2.name) ? library.map((other) => other.name === sequence2.name ? sequence2 : other) : [...library, sequence2];
   var remove = (library, name2) => library.filter((other) => other.name !== name2);
-  var encodeLibrary = (library) => JSON.stringify(library.map(({ name: name2, groups }) => ({ name: name2, digits: showGroups(groups) })));
+  var encodeLibrary = (library) => JSON.stringify(library.map(({ name: name2, entries }) => ({ name: name2, digits: showEntries(entries) })));
   var decodeLibrary = (json) => {
     const entries = JSON.parse(json);
     return !Array.isArray(entries) ? [] : entries.flatMap((entry) => {
@@ -312,7 +358,7 @@ figure:only-child { flex: 0 1 20rem; }
       draft: { name: "", text: "6.283185" },
       current: TAU_SEQUENCE,
       from: 0,
-      practice: start(TAU_SEQUENCE.groups)
+      practice: start(groupsOf(TAU_SEQUENCE.entries))
     },
     { kind: "navigate", hash }
   );
@@ -342,15 +388,29 @@ figure:only-child { flex: 0 1 20rem; }
         return { ...model2, practice: peek(model2.practice) };
     }
   };
-  var begin = (model2, from2) => ({ ...model2, from: from2, practice: start(model2.current.groups.slice(from2 * BLOCK)) });
+  var begin = (model2, from2) => ({ ...model2, from: from2, practice: start(groupsOf(model2.current.entries.slice(from2 * BLOCK))) });
   var choose = (model2, current2) => begin({ ...model2, current: current2 }, 0);
-  var draftOf = ({ kind, name: name2, groups }) => ({ name: kind === "tau" ? "My \u03C4" : name2, text: showGroups(groups) });
-  var drawHash = (groups) => ["#draw", ...groups.length > 0 ? [groups.map(showGroup).join("-")] : []].join("/");
+  var draftOf = ({ kind, name: name2, entries }) => ({ name: kind === "tau" ? "My \u03C4" : name2, text: showEntries(entries) });
+  var encode = (text2) => encodeURIComponent(text2).replace(/%20/g, "+");
+  var decode = (text2) => {
+    const spaced = text2.replace(/\+/g, " ");
+    try {
+      return decodeURIComponent(spaced);
+    } catch {
+      return spaced;
+    }
+  };
+  var drawHash = (entries, name2 = "") => {
+    const text2 = entries.map((entry) => showEntry(entry, "")).join("-");
+    const trimmed = name2.trim();
+    return ["#draw", ...text2 !== "" || trimmed !== "" ? [encode(text2)] : [], ...trimmed !== "" ? [encode(trimmed)] : []].join("/");
+  };
+  var draftHash = ({ name: name2, text: text2 }) => drawHash(parseEntries(text2), name2);
   var parseHash = (hash) => {
-    const [view2, text2] = hash.replace(/^#/, "").split("/");
+    const [view2, text2, name2] = hash.replace(/^#/, "").split("/");
     if (view2 === "practice") return { view: view2 };
     if (view2 !== "draw") return { view: "table" };
-    return text2 ? { view: view2, draft: { name: "", text: showGroups(parseGroups(text2)) } } : { view: view2 };
+    return text2 === void 0 ? { view: view2 } : { view: view2, draft: { name: decode(name2 ?? ""), text: showEntries(parseEntries(decode(text2))) } };
   };
 
   // src/keypad.ts
@@ -439,7 +499,7 @@ figure:only-child { flex: 0 1 20rem; }
       case "table":
         return { sequence: sequence2, table: blocksOf(current2).map(block(keypad2)).join("") };
       case "draw":
-        return { sequence: sequence2, drawing: drawing(keypad2, parseGroups(model2.draft.text)) };
+        return { sequence: sequence2, drawing: drawing(keypad2, parseEntries(model2.draft.text)) };
       case "practice":
         return {
           sequence: sequence2,
@@ -453,16 +513,17 @@ figure:only-child { flex: 0 1 20rem; }
   };
   var escape = (text2) => text2.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
   var option = (value, label) => `<option value="${escape(value)}">${escape(label)}</option>`;
-  var blocksOf = ({ groups }) => chunk(groups, BLOCK).reduce((blocks, groups2) => {
+  var blocksOf = ({ entries }) => chunk(entries, BLOCK).reduce((blocks, entries2) => {
     const before = blocks.at(-1)?.last ?? 0;
-    return [...blocks, { groups: groups2, first: before + 1, last: before + groups2.flat().length }];
+    return [...blocks, { entries: entries2, first: before + 1, last: before + entries2.flatMap(({ group }) => group).length }];
   }, []);
   var drawGroup = (keypad2, group) => figure(dots(keypad2), trace(keypad2, toPath(group), "arrow"));
-  var block = (keypad2) => ({ groups, first, last: last2 }) => {
-    const cells = groups.map((group) => `<a href="${drawHash([group])}">${drawGroup(keypad2, group)}<span>${showGroup(group)}</span></a>`);
+  var caption = (entry) => `<span>${showDigits(entry)}</span>` + (entry.description ? `<small>${escape(entry.description)}</small>` : "");
+  var block = (keypad2) => ({ entries, first, last: last2 }) => {
+    const cells = entries.map((entry) => `<a href="${drawHash([entry])}"${entry.description ? ` title="${escape(entry.description)}"` : ""}>${drawGroup(keypad2, entry.group)}${caption(entry)}</a>`);
     return `<section><h2>${first}\u2013${last2}</h2><div class="block">${cells.join("")}</div></section>`;
   };
-  var drawing = (keypad2, groups) => groups.length === 0 ? '<p class="note">Type some digits.</p>' : groups.map((group) => `<figure>${drawGroup(keypad2, group)}<figcaption>${showGroup(group)}</figcaption></figure>`).join("");
+  var drawing = (keypad2, entries) => entries.length === 0 ? '<p class="note">Type some digits.</p>' : entries.map((entry) => `<figure>${drawGroup(keypad2, entry.group)}<figcaption>${caption(entry)}</figcaption></figure>`).join("");
   var span = (name2, content) => `<span class="${name2}">${content}</span>`;
   var strip = (practice, opening) => {
     const shown = practice.past.slice(-3);
@@ -522,10 +583,10 @@ figure:only-child { flex: 0 1 20rem; }
   var keypad = find("#keypad", HTMLSelectElement);
   var KEYPAD_KEY = "numpad.keypad";
   var LIBRARY_KEY = "numpad.library";
-  var load = (key2, decode, fallback) => {
+  var load = (key2, decode2, fallback) => {
     try {
       const saved = localStorage.getItem(key2);
-      return saved === null ? fallback : decode(saved);
+      return saved === null ? fallback : decode2(saved);
     } catch {
       return fallback;
     }
@@ -545,6 +606,22 @@ figure:only-child { flex: 0 1 20rem; }
   var setValue = (field, value) => {
     if (field.value !== value) field.value = value;
   };
+  var debounce = (action, delay) => {
+    let timer;
+    return () => {
+      clearTimeout(timer);
+      timer = setTimeout(action, delay);
+    };
+  };
+  var keepDraftInAddress = debounce(() => {
+    const hash = draftHash(model.draft);
+    if (model.view !== "draw" || location.hash === hash) return;
+    try {
+      history.replaceState(null, "", hash);
+    } catch (error) {
+      console.warn(error);
+    }
+  }, 300);
   var render = (model2, before) => {
     document.body.dataset["view"] = model2.view;
     document.querySelectorAll("nav a").forEach((link) => link.toggleAttribute("aria-current", link.getAttribute("href") === `#${model2.view}`));
@@ -561,6 +638,7 @@ figure:only-child { flex: 0 1 20rem; }
     save.disabled = draft2 === void 0;
     save.textContent = model2.library.some(({ name: name2 }) => name2 === draft2?.name) ? "Replace" : "Save";
     remove2.hidden = model2.current.kind === "tau";
+    keepDraftInAddress();
   };
   var model = init(
     load(KEYPAD_KEY, (saved) => isKeypadName(saved) ? saved : "calculator", "calculator"),
@@ -580,7 +658,6 @@ figure:only-child { flex: 0 1 20rem; }
   var draft = () => dispatch({ kind: "draft", draft: { name: name.value, text: number.value } });
   number.addEventListener("input", draft);
   name.addEventListener("input", draft);
-  number.addEventListener("change", () => history.replaceState(null, "", drawHash(parseGroups(number.value))));
   find("#draft", HTMLFormElement).addEventListener("submit", (event) => {
     event.preventDefault();
     dispatch({ kind: "save" });
