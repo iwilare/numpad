@@ -1,0 +1,8 @@
+{
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "build": "node build.ts",
+        "check": "tsc -p . && tsc -p src/sw && node --test"
+    }
+}

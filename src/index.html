@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Numpad</title>
+<meta name="description" content="Remember the digits of τ as paths on a numeric keypad.">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.png">
+<style>/*STYLE*/</style>
+</head>
+<body data-view="table">
+<header>
+  <nav>
+    <a href="#table">Table</a>
+    <a href="#draw">Draw</a>
+    <a href="#practice">Practice</a>
+  </nav>
+  <select id="keypad" aria-label="Keypad layout">
+    <option value="calculator">Calculator</option>
+    <option value="phone">Phone</option>
+  </select>
+</header>
+<main>
+  <div id="sequence-bar">
+    <select id="sequence" aria-label="Number to remember"></select>
+    <button type="button" id="edit">Edit</button>
+    <button type="button" id="delete">Delete</button>
+    <a class="button" id="add" href="#draw">Add</a>
+  </div>
+  <div id="table-view">
+    <p class="note"><i class="start"></i> start <i class="end"></i> end <i class="badge"></i> twice <i class="badge">3</i> more</p>
+    <div id="table"></div>
+  </div>
+  <div id="draw-view">
+    <form id="draft">
+      <textarea id="number" rows="2" inputmode="tel" autocomplete="off" spellcheck="false" aria-label="Digits to draw" aria-describedby="number-note"></textarea>
+      <p class="note" id="number-note">A space or dash starts a new path. Save a number to see its table and practise it.</p>
+      <div id="save-bar">
+        <input id="name" type="text" maxlength="40" autocomplete="off" placeholder="Name" aria-label="Name">
+        <button id="save">Save</button>
+      </div>
+    </form>
+    <div id="drawing"></div>
+  </div>
+  <div id="practice-view">
+    <p id="strip"></p>
+    <div id="keyboard"><div id="keys"></div><div id="pad"></div></div>
+    <p id="status" class="note" role="status"></p>
+    <p id="controls">
+      <button type="button" id="peek">Peek</button>
+      <button type="button" id="restart">Restart</button>
+      <select id="from" aria-label="Start from"></select>
+    </p>
+  </div>
+</main>
+<script>/*SCRIPT*/</script>
+</body>
+</html>

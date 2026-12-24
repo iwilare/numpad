@@ -1,0 +1,155 @@
+:root {
+    color-scheme: light dark;
+    --paper: #f6f5f2;
+    --card: #fff;
+    --ink: #1b1b1f;
+    --muted: #67666d;
+    --rule: #e2e0da;
+    --dot: #d3d1cb;
+    --start: #f0383b;
+    --badge: #1769e0;
+    --error: #c4161c;
+}
+@media (prefers-color-scheme: dark) {
+    :root {
+        --paper: #141416;
+        --card: #1f1f23;
+        --ink: #f0eff2;
+        --muted: #a3a2ab;
+        --rule: #35353c;
+        --dot: #45454e;
+        --start: #ff4b4b;
+        --badge: #3d8bff;
+        --error: #ff7a75;
+    }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+    max-width: 84rem;
+    margin: auto;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--paper);
+    color: var(--ink);
+    font: 1rem/1.4 system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+}
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: .5rem;
+    padding: .75rem 1rem;
+}
+nav { display: flex; }
+#keypad { min-width: 0; }
+nav a { padding: .6rem .7rem; border-radius: 2rem; color: var(--muted); text-decoration: none; }
+nav a[aria-current] { background: var(--ink); color: var(--paper); }
+main { padding: .5rem 1rem 3rem; }
+button, .button, select, input, textarea {
+    min-height: 2.75rem;
+    padding: .6rem .9rem;
+    border: 1px solid var(--rule);
+    border-radius: .75rem;
+    background: var(--card);
+    color: inherit;
+    font: inherit;
+    text-decoration: none;
+}
+select { max-width: 100%; text-overflow: ellipsis; }
+button, .button, select { cursor: pointer; }
+button:disabled { color: var(--muted); cursor: default; opacity: .6; }
+:focus-visible { outline: 2px solid var(--badge); outline-offset: 2px; }
+h2 { margin: 0 0 .75rem; font-size: .8rem; font-weight: 500; color: var(--muted); }
+.note { margin: .75rem 0; font-size: .9rem; color: var(--muted); }
+
+body:not([data-view=table]) :is(#table-view, #edit, #delete, .button),
+body[data-view=draw] #sequence-bar,
+body:not([data-view=draw]) #draw-view,
+body:not([data-view=practice]) #practice-view { display: none; }
+
+/* The number in use */
+#sequence-bar { display: flex; flex-wrap: wrap; gap: .5rem; }
+body[data-view=practice] #sequence-bar { justify-content: center; }
+
+/* Drawings */
+svg { display: block; width: 100%; }
+.dot { fill: var(--dot); }
+.line { fill: none; stroke: var(--ink); stroke-width: .18; stroke-linecap: round; stroke-linejoin: round; }
+.start { fill: var(--start); }
+.badge, .arrow.double { fill: var(--badge); }
+.arrow { fill: var(--ink); }
+.cross { fill: none; stroke: var(--error); stroke-width: .09; stroke-linecap: round; }
+.ghost { opacity: .3; }
+.numeral, .count { font-size: .22px; text-anchor: middle; dominant-baseline: central; }
+.numeral { fill: var(--ink); }
+.count { fill: #fff; }
+
+/* Legend */
+.note i { display: inline-block; width: 1em; height: 1em; margin-left: .75em; vertical-align: -.12em; border-radius: 50%; }
+.note i:first-child { margin-left: 0; }
+.note i.start { background: var(--start); }
+.note i.end { background: var(--ink); border-radius: 0; clip-path: polygon(50% 5%, 100% 95%, 0 95%); }
+.note i.badge { background: var(--badge); color: #fff; font: .7em/1.45 Helvetica, Arial, sans-serif; width: 1.45em; height: 1.45em; text-align: center; }
+
+/* Table: five columns at every size, since the arrangement is part of the mnemonic */
+#table { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 1rem; }
+#table section, figure, #keyboard { background: var(--card); border: 1px solid var(--rule); border-radius: 1.25rem; }
+#table section { padding: 1rem .6rem; }
+#table h2 { padding-left: .5rem; }
+.block { display: grid; grid-template-columns: repeat(5, 1fr); gap: .25rem .1rem; }
+.block a {
+    min-width: 0;
+    padding: .15rem 0 .5rem;
+    border-radius: .75rem;
+    color: inherit;
+    font-size: clamp(.6rem, 2.6vw, .75rem);
+    letter-spacing: -.04em;
+    line-height: 1.15;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+.block a:hover { background: var(--paper); }
+@media (prefers-reduced-motion: no-preference) {
+    .block a:hover .line { stroke-dasharray: 1; animation: draw .9s ease-in-out; }
+    @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
+
+/* Draw */
+#draft { max-width: 40rem; }
+#number { display: block; width: 100%; max-height: 40vh; font-size: 1.25rem; field-sizing: content; resize: vertical; }
+#save-bar { display: flex; gap: .5rem; }
+#name { flex: 1; min-width: 0; }
+#drawing { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.25rem; }
+figure { flex: 0 0 calc(min(100%, 22rem) / 2 - .375rem); min-width: 0; margin: 0; padding: .5rem .5rem 1rem; text-align: center; overflow-wrap: anywhere; }
+figure:only-child { flex: 0 1 20rem; }
+
+/* Practice */
+#practice-view { max-width: 22rem; margin: 1rem auto 0; text-align: center; }
+#strip {
+    display: flex;
+    justify-content: flex-end;
+    width: 50%;
+    height: 1.4em;
+    margin: 0;
+    font-size: 1.25rem;
+    white-space: pre;
+}
+.past, .hint { color: var(--muted); }
+.caret { flex: none; width: 2px; margin: 0 1px; background: var(--badge); }
+.wrong { color: var(--error); }
+#keyboard { position: relative; width: min(100%, 45vh); margin: .75rem auto; aspect-ratio: 3/4; }
+#keys { position: absolute; inset: 0; display: grid; grid-template: repeat(4, 1fr) / repeat(3, 1fr); }
+#keys button { min-height: 0; border-radius: 1.25rem; border: 0; background: none; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+#keys button:active { background: var(--rule); }
+#pad .dot { r: .34px; fill: var(--paper); }
+#pad .numeral { font-size: .3px; }
+#pad { position: relative; pointer-events: none; user-select: none; }
+#controls { display: flex; justify-content: center; gap: .5rem; margin: .75rem 0 0; }
+
+@media (max-width: 22.5rem) {
+    nav a { padding-inline: .5rem; }
+    #keypad { padding-inline: .5rem; }
+}
